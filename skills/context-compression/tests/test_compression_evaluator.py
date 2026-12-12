@@ -52,5 +52,26 @@ class CompressionEvaluatorTests(unittest.TestCase):
         self.assertGreater(exact_score, missing_score)
 
 
+class StructuredSummarizerTests(unittest.TestCase):
+    def test_modified_files_are_not_read_only_across_spans(self) -> None:
+        read_span = "Read src/session/cache.py\nRead config/redis.toml"
+        modified_span = "Modified src/session/cache.py: Reuse the connection pool."
+
+        for spans in [(read_span, modified_span), (modified_span, read_span)]:
+            with self.subTest(spans=spans):
+                summarizer = COMPRESSION_EVALUATOR.StructuredSummarizer()
+                summarizer.update_from_span(spans[0])
+                summary = summarizer.update_from_span(spans[1])
+
+                self.assertIn(
+                    "## Files Modified\n- src/session/cache.py: Reuse the connection pool.\n\n",
+                    summary,
+                )
+                self.assertIn(
+                    "## Files Read (Not Modified)\n- config/redis.toml\n\n",
+                    summary,
+                )
+
+
 if __name__ == "__main__":
     unittest.main()

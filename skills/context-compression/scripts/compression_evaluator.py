@@ -686,14 +686,18 @@ class StructuredSummarizer:
             self.sections["intent"] = new_info["intent"]
 
         # Merge file lists (deduplicate by path)
-        existing_mod_paths = [f["path"] for f in self.sections["files_modified"]]
+        modified_paths = {f["path"] for f in self.sections["files_modified"]}
         for file_info in new_info["files_modified"]:
-            if file_info["path"] not in existing_mod_paths:
+            if file_info["path"] not in modified_paths:
                 self.sections["files_modified"].append(file_info)
+                modified_paths.add(file_info["path"])
 
         # Merge read files
+        self.sections["files_read"] = [
+            path for path in self.sections["files_read"] if path not in modified_paths
+        ]
         for file_path in new_info["files_read"]:
-            if file_path not in self.sections["files_read"]:
+            if file_path not in modified_paths and file_path not in self.sections["files_read"]:
                 self.sections["files_read"].append(file_path)
 
         # Append decisions
